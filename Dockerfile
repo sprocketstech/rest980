@@ -1,20 +1,25 @@
-FROM node:20-bullseye
+FROM node:24-alpine
 
-LABEL maintainer="koalazak <zak.tux@gmail.com>"
+LABEL org.opencontainers.image.source="https://github.com/sprocketstech/rest980"
+LABEL org.opencontainers.image.description="dorita980 REST interface to control iRobot Roomba"
 
-# Create app directory
-RUN mkdir -p /usr/src/app
+# Pick up Alpine security fixes newer than the base image.
+RUN apk upgrade --no-cache
+
 WORKDIR /usr/src/app
 
-# Set the node env (we only need production dependencies in the deployed image)
-ENV NODE_ENV production
+# Only production dependencies in the image, exactly as locked.
+ENV NODE_ENV=production
+COPY package.json package-lock.json ./
+# npm and corepack are only needed to install; the server runs on node alone,
+# so they are removed (with their own dependencies) from the image.
+RUN npm ci --omit=dev \
+ && rm -rf /root/.npm /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+      /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 
-# Install dependencies (we deliberately just copy packages.json so we can use the cache if no package.json changes are made)
-COPY package.json /usr/src/app/
-RUN npm install
-
-# Copy the sources
-COPY . /usr/src/app
+COPY . .
+# The map page saves its settings to config/mapvalues.json.
+RUN chown -R node:node config
 
 # Set default env
 ENV BLID=
@@ -30,6 +35,7 @@ ENV PORT=3000
 ENV DEBUG=rest980:*
 
 EXPOSE ${PORT}
+USER node
 
-# Start the REST interface!
-CMD [ "npm", "start" ]
+# node directly (not npm start) so docker stop's SIGTERM reaches the server.
+CMD [ "node", "./bin/www" ]

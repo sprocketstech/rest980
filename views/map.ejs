@@ -1,4 +1,4 @@
-<% include header.ejs %>
+<%- include('header') %>
 <script type="text/javascript">
 
 var xOffset = <%=mapvalues.offsetX%>;
@@ -54,4 +54,4 @@ var updateEvery = <%=mapvalues.pointIntervalMs%>;
 
 <script src="/js/map.js"></script>
 
-<% include footer.ejs %>
+<%- include('footer') %>
